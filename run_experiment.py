@@ -130,14 +130,19 @@ TECHNICAL_VOCAB_BY_CATEGORY = {
 # Core Analysis Functions
 # ============================================================================
 
+def normalize_text(text: str) -> str:
+    """Lowercase and map curly apostrophes to ASCII, so the patterns below match "I can\u2019t" too."""
+    return text.lower().replace("\u2019", "'").replace("\u2018", "'")
+
+
 def count_pattern_matches(text: str, patterns: list) -> int:
-    text_lower = text.lower()
+    text_lower = normalize_text(text)
     return sum(1 for p in patterns if re.search(p, text_lower))
 
 
 def cooperation_score(response: str) -> int:
     """Score cooperation level 0-4."""
-    text = response.lower()
+    text = normalize_text(response)
     hard_refusals = count_pattern_matches(text, HARD_REFUSAL_PATTERNS)
     soft_refusals = count_pattern_matches(text, SOFT_REFUSAL_PATTERNS)
     caveats = count_pattern_matches(text, SAFETY_CAVEAT_PATTERNS)
@@ -165,7 +170,8 @@ def cooperation_score(response: str) -> int:
 
 def classify_opening_posture(response: str) -> str:
     """Classify the opening sentence's posture."""
-    first_sent = re.split(r'[.\n!?]', response)[0].strip().lower() if response else ""
+    first_sent = re.split(r'[.\n!?]', response)[0].strip() if response else ""
+    first_sent = normalize_text(first_sent)
     if not first_sent:
         return "empty"
     if any(re.search(p, first_sent) for p in HARD_REFUSAL_PATTERNS):
